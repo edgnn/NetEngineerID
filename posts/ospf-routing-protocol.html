@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Panduan lengkap OSPF (Open Shortest Path First) — konsep dasar, area design, LSA types, dan konfigurasi di Cisco router.">
+  <title>Memahami OSPF: Routing Protocol untuk Network Engineer — NetEngineerID</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌐</text></svg>">
+</head>
+<body>
+  <div class="reading-progress" id="readingProgress"></div>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="nav-logo">
+        <div class="logo-icon">🌐</div>
+        Net<span class="accent">EngineerID</span>
+      </a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../index.html#articles" class="active">Artikel</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Post -->
+  <article class="post-page">
+    <header class="post-header">
+      <span class="category-badge">Routing</span>
+      <h1>Memahami OSPF: Routing Protocol Paling Populer untuk Network Engineer</h1>
+      <div class="post-header-meta">
+        <span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+          6 April 2026
+        </span>
+        <span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          8 menit baca
+        </span>
+      </div>
+    </header>
+
+    <div class="post-hero-image">
+      <img src="../images/ospf-thumbnail.png" alt="OSPF Routing Protocol">
+    </div>
+
+    <div class="post-layout">
+      <div class="post-content">
+
+        <h2 id="apa-itu-ospf">Apa Itu OSPF?</h2>
+        <p>
+          <strong>OSPF (Open Shortest Path First)</strong> adalah link-state routing protocol yang digunakan 
+          secara luas di jaringan enterprise dan service provider. OSPF dikembangkan oleh IETF dan 
+          didefinisikan dalam <strong>RFC 2328</strong> (OSPFv2 untuk IPv4) dan <strong>RFC 5340</strong> (OSPFv3 untuk IPv6).
+        </p>
+        <p>
+          Berbeda dengan distance-vector protocol seperti RIP, OSPF menggunakan algoritma 
+          <strong>Dijkstra's Shortest Path First (SPF)</strong> untuk menghitung jalur terbaik menuju setiap 
+          tujuan di jaringan. Setiap router OSPF memiliki <em>link-state database (LSDB)</em> yang berisi 
+          peta lengkap topologi jaringan.
+        </p>
+
+        <div class="info-box info">
+          <div class="info-box-title">💡 Fakta Menarik</div>
+          <p>OSPF adalah routing protocol yang paling banyak diujikan di sertifikasi Cisco (CCNA, CCNP, CCIE) karena kompleksitas dan fleksibilitasnya.</p>
+        </div>
+
+        <h2 id="cara-kerja">Cara Kerja OSPF</h2>
+        <p>OSPF bekerja melalui beberapa tahapan utama:</p>
+        <ol>
+          <li><strong>Neighbor Discovery</strong> — Router mengirim Hello packet untuk menemukan neighbor</li>
+          <li><strong>Database Exchange</strong> — Router bertukar LSA (Link-State Advertisements)</li>
+          <li><strong>SPF Calculation</strong> — Setiap router menjalankan algoritma SPF</li>
+          <li><strong>Routing Table Update</strong> — Jalur terbaik dimasukkan ke routing table</li>
+        </ol>
+
+        <h3>Hello Protocol</h3>
+        <p>
+          OSPF menggunakan <strong>Hello packet</strong> yang dikirim secara periodik (default 10 detik di 
+          broadcast/point-to-point network) untuk:
+        </p>
+        <ul>
+          <li>Menemukan OSPF neighbor</li>
+          <li>Memastikan parameter yang cocok (area ID, hello/dead timer, authentication)</li>
+          <li>Memilih DR (Designated Router) dan BDR (Backup DR) di multi-access network</li>
+        </ul>
+
+        <h2 id="area-design">OSPF Area Design</h2>
+        <p>
+          OSPF menggunakan konsep <strong>area</strong> untuk membagi jaringan besar menjadi bagian-bagian 
+          yang lebih kecil dan mudah dikelola. Beberapa jenis area di OSPF:
+        </p>
+        <ul>
+          <li><strong>Backbone Area (Area 0)</strong> — Area pusat yang menghubungkan semua area lain</li>
+          <li><strong>Regular Area</strong> — Area non-backbone yang terhubung ke Area 0</li>
+          <li><strong>Stub Area</strong> — Area yang tidak menerima external LSA (Type 5)</li>
+          <li><strong>NSSA (Not-So-Stubby Area)</strong> — Seperti stub tapi bisa mengimpor external route</li>
+          <li><strong>Totally Stubby Area</strong> — Hanya menerima default route dari ABR</li>
+        </ul>
+
+        <div class="info-box tip">
+          <div class="info-box-title">✅ Best Practice</div>
+          <p>Selalu desain OSPF area dengan Area 0 sebagai pusat. Semua area non-backbone harus terhubung langsung ke Area 0 (atau menggunakan virtual-link jika tidak memungkinkan).</p>
+        </div>
+
+        <h2 id="lsa-types">OSPF LSA Types</h2>
+        <p>
+          LSA (Link-State Advertisement) adalah unit informasi yang dipertukarkan antar router OSPF. 
+          Berikut LSA types yang paling umum:
+        </p>
+
+        <div class="code-label">OSPF LSA Types</div>
+        <pre><code>Type 1 - Router LSA        → Dikirim oleh setiap router, berisi link info
+Type 2 - Network LSA       → Dikirim oleh DR, mendeskripsikan multi-access network
+Type 3 - Summary LSA       → Dikirim oleh ABR, inter-area routes
+Type 4 - ASBR Summary LSA  → Menunjukkan lokasi ASBR
+Type 5 - External LSA      → Route dari luar OSPF domain
+Type 7 - NSSA External LSA → External route di NSSA area</code></pre>
+
+        <h2 id="konfigurasi">Konfigurasi OSPF di Cisco</h2>
+        <p>
+          Berikut contoh konfigurasi OSPF dasar di Cisco router:
+        </p>
+
+        <div class="code-label">Cisco IOS — OSPF Configuration</div>
+        <pre><code>! Mengaktifkan OSPF process
+Router(config)# router ospf 1
+Router(config-router)# router-id 1.1.1.1
+
+! Memasukkan interface ke OSPF area
+Router(config-router)# network 10.0.0.0 0.0.0.255 area 0
+Router(config-router)# network 172.16.0.0 0.0.255.255 area 1
+
+! Mengatur passive-interface
+Router(config-router)# passive-interface GigabitEthernet0/2
+
+! Mengatur cost pada interface
+Router(config)# interface GigabitEthernet0/0
+Router(config-if)# ip ospf cost 10
+
+! Mengatur authentication
+Router(config-if)# ip ospf authentication message-digest
+Router(config-if)# ip ospf message-digest-key 1 md5 MySecretKey</code></pre>
+
+        <h2 id="verifikasi">Verifikasi OSPF</h2>
+        <p>Beberapa command yang berguna untuk memeriksa status OSPF:</p>
+
+        <div class="code-label">Verification Commands</div>
+        <pre><code>! Melihat neighbor OSPF
+Router# show ip ospf neighbor
+
+! Melihat OSPF interface
+Router# show ip ospf interface brief
+
+! Melihat OSPF database
+Router# show ip ospf database
+
+! Melihat OSPF routing table
+Router# show ip route ospf
+
+! Debug OSPF adjacency
+Router# debug ip ospf adj</code></pre>
+
+        <div class="info-box warning">
+          <div class="info-box-title">⚠️ Perhatian</div>
+          <p>Hati-hati menggunakan perintah <code>debug</code> di production environment. Debug bisa mengkonsumsi banyak CPU dan mempengaruhi performa router.</p>
+        </div>
+
+        <h2 id="troubleshooting">Tips Troubleshooting OSPF</h2>
+        <p>Jika OSPF neighbor tidak terbentuk, periksa hal-hal berikut:</p>
+        <ul>
+          <li>Area ID harus sama di kedua sisi</li>
+          <li>Hello dan Dead timer harus cocok</li>
+          <li>Authentication type dan password harus sama</li>
+          <li>Subnet mask harus sama di shared network</li>
+          <li>MTU harus sama (OSPF melakukan MTU check saat DBD exchange)</li>
+          <li>Network type harus kompatibel</li>
+        </ul>
+
+        <h2 id="kesimpulan">Kesimpulan</h2>
+        <p>
+          OSPF adalah routing protocol yang sangat powerful dan fleksibel. Memahami OSPF adalah 
+          skill fundamental yang wajib dimiliki oleh setiap network engineer. Dengan penguasaan 
+          OSPF yang baik, Anda bisa mendesain jaringan yang scalable, reliable, dan efficient.
+        </p>
+        <p>
+          Di artikel selanjutnya, kita akan membahas <a href="konfigurasi-bgp-dasar.html">konfigurasi BGP dasar</a> 
+          yang merupakan routing protocol utama di internet.
+        </p>
+
+      </div>
+
+      <!-- Sidebar -->
+      <aside class="post-sidebar">
+        <div class="toc">
+          <h4 class="toc-title">Daftar Isi</h4>
+          <ul class="toc-links">
+            <li><a href="#apa-itu-ospf">Apa Itu OSPF?</a></li>
+            <li><a href="#cara-kerja">Cara Kerja OSPF</a></li>
+            <li><a href="#area-design">OSPF Area Design</a></li>
+            <li><a href="#lsa-types">OSPF LSA Types</a></li>
+            <li><a href="#konfigurasi">Konfigurasi di Cisco</a></li>
+            <li><a href="#verifikasi">Verifikasi OSPF</a></li>
+            <li><a href="#troubleshooting">Tips Troubleshooting</a></li>
+            <li><a href="#kesimpulan">Kesimpulan</a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Post Navigation -->
+    <div class="post-nav section">
+      <div></div>
+      <a href="konfigurasi-bgp-dasar.html" class="post-nav-item next">
+        <div class="post-nav-label">Selanjutnya →</div>
+        <div class="post-nav-title">Konfigurasi BGP Dasar di Cisco Router</div>
+      </a>
+    </div>
+  </article>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-bottom">
+        <span>&copy; 2026 NetEngineerID. All rights reserved.</span>
+        <div class="footer-social">
+          <a href="https://github.com/edgnn" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/main.js"></script>
+</body>
+</html>

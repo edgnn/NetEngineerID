@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Panduan konfigurasi BGP (Border Gateway Protocol) dasar di Cisco router — iBGP, eBGP, dan route filtering.">
+  <title>Konfigurasi BGP Dasar di Cisco Router — NetEngineerID</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌐</text></svg>">
+</head>
+<body>
+  <div class="reading-progress" id="readingProgress"></div>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="nav-logo">
+        <div class="logo-icon">🌐</div>
+        Net<span class="accent">EngineerID</span>
+      </a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../index.html#articles" class="active">Artikel</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Post -->
+  <article class="post-page">
+    <header class="post-header">
+      <span class="category-badge">Routing</span>
+      <h1>Konfigurasi BGP Dasar di Cisco Router</h1>
+      <div class="post-header-meta">
+        <span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+          5 April 2026
+        </span>
+        <span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          10 menit baca
+        </span>
+      </div>
+    </header>
+
+    <div class="post-hero-image">
+      <img src="../images/bgp-thumbnail.png" alt="BGP Configuration">
+    </div>
+
+    <div class="post-layout">
+      <div class="post-content">
+
+        <h2 id="apa-itu-bgp">Apa Itu BGP?</h2>
+        <p>
+          <strong>BGP (Border Gateway Protocol)</strong> adalah path-vector routing protocol yang menjadi 
+          tulang punggung internet. BGP digunakan untuk pertukaran informasi routing antar 
+          <strong>Autonomous System (AS)</strong> — yaitu kumpulan jaringan yang berada di bawah satu 
+          administrasi dan kebijakan routing yang sama.
+        </p>
+        <p>
+          BGP saat ini berada di versi 4 (BGP-4), yang didefinisikan dalam <strong>RFC 4271</strong>. 
+          BGP menggunakan TCP port 179 untuk membentuk koneksi peer dan bertukar routing information.
+        </p>
+
+        <div class="info-box info">
+          <div class="info-box-title">💡 Tahukah Anda?</div>
+          <p>Seluruh internet bergantung pada BGP. Pada tahun 2024, BGP global routing table berisi lebih dari 900,000 prefix IPv4.</p>
+        </div>
+
+        <h2 id="ibgp-vs-ebgp">iBGP vs eBGP</h2>
+        <p>BGP dibagi menjadi dua jenis berdasarkan hubungan antar peer:</p>
+        <ul>
+          <li><strong>eBGP (External BGP)</strong> — Peering antara router di AS yang berbeda. eBGP neighbor biasanya directly connected.</li>
+          <li><strong>iBGP (Internal BGP)</strong> — Peering antara router di AS yang sama. iBGP neighbor tidak harus directly connected (menggunakan loopback interface).</li>
+        </ul>
+
+        <div class="info-box warning">
+          <div class="info-box-title">⚠️ iBGP Split Horizon</div>
+          <p>iBGP memiliki aturan: route yang diterima dari iBGP peer <strong>tidak</strong> di-forward ke iBGP peer lain. Solusinya: gunakan <strong>full mesh iBGP</strong>, <strong>Route Reflector</strong>, atau <strong>BGP Confederation</strong>.</p>
+        </div>
+
+        <h2 id="bgp-attributes">BGP Path Attributes</h2>
+        <p>
+          BGP menggunakan <strong>path attributes</strong> untuk memilih jalur terbaik. Prosen seleksi BGP 
+          mengikuti urutan ini:
+        </p>
+        <ol>
+          <li><strong>Weight</strong> (Cisco proprietary) — Semakin tinggi, semakin dipilih</li>
+          <li><strong>Local Preference</strong> — Semakin tinggi, semakin dipilih (default: 100)</li>
+          <li><strong>Locally Originated</strong> — Route yang di-originate sendiri lebih dipilih</li>
+          <li><strong>AS-Path Length</strong> — Semakin pendek, semakin dipilih</li>
+          <li><strong>Origin Type</strong> — IGP > EGP > Incomplete</li>
+          <li><strong>MED (Multi-Exit Discriminator)</strong> — Semakin rendah, semakin dipilih</li>
+          <li><strong>eBGP over iBGP</strong> — Path dari eBGP lebih dipilih</li>
+          <li><strong>Lowest IGP Metric</strong> — Ke BGP next-hop</li>
+          <li><strong>Oldest Route</strong> — Route yang sudah ada lebih lama</li>
+          <li><strong>Lowest Router ID</strong> — Tie-breaker terakhir</li>
+        </ol>
+
+        <div class="code-label">BGP Best Path Mnemonic</div>
+        <pre><code>W  - Weight (highest)
+L  - Local Preference (highest)
+L  - Locally originated
+A  - AS-Path (shortest)
+O  - Origin (IGP < EGP < Incomplete)
+M  - MED (lowest)
+E  - eBGP over iBGP
+I  - IGP metric (lowest)
+O  - Oldest route
+R  - Router ID (lowest)
+
+Mnemonic: "We Love Lying About Our MED to Everyone In Our Region"</code></pre>
+
+        <h2 id="konfigurasi-ebgp">Konfigurasi eBGP</h2>
+        <p>Berikut contoh konfigurasi eBGP antara dua AS:</p>
+
+        <div class="code-label">Router A (AS 65001)</div>
+        <pre><code>RouterA(config)# router bgp 65001
+RouterA(config-router)# bgp router-id 1.1.1.1
+RouterA(config-router)# neighbor 10.0.0.2 remote-as 65002
+RouterA(config-router)# network 192.168.1.0 mask 255.255.255.0
+RouterA(config-router)# 
+! Pastikan prefix ada di routing table
+RouterA(config)# ip route 192.168.1.0 255.255.255.0 Null0</code></pre>
+
+        <div class="code-label">Router B (AS 65002)</div>
+        <pre><code>RouterB(config)# router bgp 65002
+RouterB(config-router)# bgp router-id 2.2.2.2
+RouterB(config-router)# neighbor 10.0.0.1 remote-as 65001
+RouterB(config-router)# network 172.16.0.0 mask 255.255.0.0
+RouterB(config-router)#
+! Pastikan prefix ada di routing table
+RouterB(config)# ip route 172.16.0.0 255.255.0.0 Null0</code></pre>
+
+        <h2 id="konfigurasi-ibgp">Konfigurasi iBGP</h2>
+        <p>iBGP biasanya menggunakan loopback interface agar lebih stabil:</p>
+
+        <div class="code-label">iBGP dengan Loopback</div>
+        <pre><code>Router(config)# interface Loopback0
+Router(config-if)# ip address 1.1.1.1 255.255.255.255
+
+Router(config)# router bgp 65001
+Router(config-router)# neighbor 2.2.2.2 remote-as 65001
+Router(config-router)# neighbor 2.2.2.2 update-source Loopback0
+Router(config-router)# neighbor 2.2.2.2 next-hop-self</code></pre>
+
+        <div class="info-box tip">
+          <div class="info-box-title">✅ Best Practice</div>
+          <p>Selalu gunakan <code>update-source Loopback</code> untuk iBGP dan <code>next-hop-self</code> agar iBGP peer bisa reach next-hop dari eBGP route.</p>
+        </div>
+
+        <h2 id="route-filtering">Route Filtering</h2>
+        <p>BGP menyediakan beberapa cara untuk melakukan route filtering:</p>
+
+        <h3>Prefix-List</h3>
+        <div class="code-label">Prefix-List Filter</div>
+        <pre><code>! Hanya terima route 10.0.0.0/8 dan subnetnya
+Router(config)# ip prefix-list FILTER-IN seq 10 permit 10.0.0.0/8 le 24
+Router(config)# ip prefix-list FILTER-IN seq 99 deny 0.0.0.0/0 le 32
+
+Router(config)# router bgp 65001
+Router(config-router)# neighbor 10.0.0.2 prefix-list FILTER-IN in</code></pre>
+
+        <h3>Route-Map</h3>
+        <div class="code-label">Route-Map untuk Set Local Preference</div>
+        <pre><code>! Prefer traffic melalui ISP-A
+Router(config)# route-map PREFER-ISP-A permit 10
+Router(config-route-map)# set local-preference 200
+
+Router(config)# router bgp 65001
+Router(config-router)# neighbor 10.0.0.2 route-map PREFER-ISP-A in</code></pre>
+
+        <h2 id="verifikasi">Verifikasi BGP</h2>
+        <div class="code-label">BGP Verification Commands</div>
+        <pre><code>! Melihat BGP summary
+Router# show ip bgp summary
+
+! Melihat BGP table
+Router# show ip bgp
+
+! Melihat detail specific prefix
+Router# show ip bgp 10.0.0.0/24
+
+! Melihat BGP neighbor detail
+Router# show ip bgp neighbors 10.0.0.2
+
+! Melihat advertised routes ke neighbor
+Router# show ip bgp neighbors 10.0.0.2 advertised-routes
+
+! Melihat received routes dari neighbor
+Router# show ip bgp neighbors 10.0.0.2 received-routes</code></pre>
+
+        <h2 id="kesimpulan">Kesimpulan</h2>
+        <p>
+          BGP adalah routing protocol yang complex tapi sangat powerful. Penguasaan BGP membuka 
+          pintu ke dunia service provider networking dan membantu Anda memahami bagaimana internet 
+          bekerja di balik layar.
+        </p>
+        <p>
+          Mulailah dengan lab sederhana menggunakan eBGP between dua AS, lalu tingkatkan 
+          kompleksitas dengan iBGP, Route Reflector, dan policy-based routing. Selanjutnya, 
+          pelajari juga <a href="troubleshooting-vlan.html">troubleshooting VLAN</a> untuk 
+          melengkapi skill switching Anda.
+        </p>
+
+      </div>
+
+      <!-- Sidebar -->
+      <aside class="post-sidebar">
+        <div class="toc">
+          <h4 class="toc-title">Daftar Isi</h4>
+          <ul class="toc-links">
+            <li><a href="#apa-itu-bgp">Apa Itu BGP?</a></li>
+            <li><a href="#ibgp-vs-ebgp">iBGP vs eBGP</a></li>
+            <li><a href="#bgp-attributes">BGP Path Attributes</a></li>
+            <li><a href="#konfigurasi-ebgp">Konfigurasi eBGP</a></li>
+            <li><a href="#konfigurasi-ibgp">Konfigurasi iBGP</a></li>
+            <li><a href="#route-filtering">Route Filtering</a></li>
+            <li><a href="#verifikasi">Verifikasi BGP</a></li>
+            <li><a href="#kesimpulan">Kesimpulan</a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Post Navigation -->
+    <div class="post-nav section">
+      <a href="ospf-routing-protocol.html" class="post-nav-item">
+        <div class="post-nav-label">← Sebelumnya</div>
+        <div class="post-nav-title">Memahami OSPF: Routing Protocol untuk Network Engineer</div>
+      </a>
+      <a href="troubleshooting-vlan.html" class="post-nav-item next">
+        <div class="post-nav-label">Selanjutnya →</div>
+        <div class="post-nav-title">Troubleshooting VLAN: Tips & Trik</div>
+      </a>
+    </div>
+  </article>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-bottom">
+        <span>&copy; 2026 NetEngineerID. All rights reserved.</span>
+        <div class="footer-social">
+          <a href="https://github.com/edgnn" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/main.js"></script>
+</body>
+</html>

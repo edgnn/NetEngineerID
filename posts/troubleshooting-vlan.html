@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Tips & trik troubleshooting VLAN di jaringan enterprise — native VLAN mismatch, trunk misconfiguration, dan solusinya.">
+  <title>Troubleshooting VLAN: Tips & Trik — NetEngineerID</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌐</text></svg>">
+</head>
+<body>
+  <div class="reading-progress" id="readingProgress"></div>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="nav-logo">
+        <div class="logo-icon">🌐</div>
+        Net<span class="accent">EngineerID</span>
+      </a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../index.html#articles" class="active">Artikel</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Post -->
+  <article class="post-page">
+    <header class="post-header">
+      <span class="category-badge">Switching</span>
+      <h1>Troubleshooting VLAN: Tips & Trik</h1>
+      <div class="post-header-meta">
+        <span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+          4 April 2026
+        </span>
+        <span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          6 menit baca
+        </span>
+      </div>
+    </header>
+
+    <div class="post-hero-image">
+      <img src="../images/vlan-thumbnail.png" alt="Troubleshooting VLAN">
+    </div>
+
+    <div class="post-layout">
+      <div class="post-content">
+
+        <h2 id="pengantar">Pengantar</h2>
+        <p>
+          <strong>VLAN (Virtual Local Area Network)</strong> adalah fitur fundamental di setiap jaringan 
+          enterprise. VLAN memungkinkan kita membagi satu switch fisik menjadi beberapa broadcast 
+          domain logis, meningkatkan keamanan dan performa jaringan.
+        </p>
+        <p>
+          Namun, konfigurasi VLAN yang salah bisa menyebabkan problem yang sulit di-trace. 
+          Artikel ini membahas masalah VLAN yang paling sering ditemui di lapangan beserta cara troubleshooting-nya.
+        </p>
+
+        <h2 id="masalah-1">Masalah #1: Native VLAN Mismatch</h2>
+        <p>
+          Ini adalah masalah VLAN yang paling umum. Native VLAN mismatch terjadi ketika dua switch 
+          yang terhubung via trunk memiliki native VLAN yang berbeda.
+        </p>
+
+        <h3>Gejala</h3>
+        <ul>
+          <li>CDP menampilkan pesan error "Native VLAN mismatch"</li>
+          <li>Traffic dari satu VLAN "bocor" ke VLAN lain</li>
+          <li>Beberapa device tidak bisa komunikasi meskipun di VLAN yang sama</li>
+        </ul>
+
+        <h3>Diagnosis</h3>
+        <div class="code-label">Cisco IOS</div>
+        <pre><code>! Cek native VLAN di kedua sisi trunk
+Switch-A# show interfaces trunk
+Port        Mode         Encapsulation  Status        Native vlan
+Gi0/1       on           802.1q         trunking      1
+
+Switch-B# show interfaces trunk
+Port        Mode         Encapsulation  Status        Native vlan
+Gi0/1       on           802.1q         trunking      99
+
+! Native VLAN Switch-A = 1, Switch-B = 99 → MISMATCH!</code></pre>
+
+        <h3>Solusi</h3>
+        <div class="code-label">Fix Native VLAN Mismatch</div>
+        <pre><code>! Samakan native VLAN di kedua switch
+Switch-A(config)# interface GigabitEthernet0/1
+Switch-A(config-if)# switchport trunk native vlan 99
+
+! Verifikasi
+Switch-A# show interfaces Gi0/1 trunk | include Native
+Port        Mode         Encapsulation  Status        Native vlan
+Gi0/1       on           802.1q         trunking      99</code></pre>
+
+        <div class="info-box tip">
+          <div class="info-box-title">✅ Best Practice</div>
+          <p>Gunakan VLAN khusus sebagai native VLAN (bukan VLAN 1 default). Banyak organisasi menggunakan VLAN 999 atau VLAN 4094 sebagai native VLAN untuk keamanan.</p>
+        </div>
+
+        <h2 id="masalah-2">Masalah #2: VLAN Not Allowed on Trunk</h2>
+        <p>
+          Secara default, semua VLAN (1-4094) diizinkan melewati trunk. Namun, jika administrator 
+          membatasi VLAN yang diizinkan, traffic dari VLAN yang tidak diizinkan akan di-drop.
+        </p>
+
+        <h3>Diagnosis</h3>
+        <div class="code-label">Cek Allowed VLANs</div>
+        <pre><code>Switch# show interfaces trunk
+
+Port        Vlans allowed on trunk
+Gi0/1       1-100
+
+Port        Vlans allowed and active in management domain
+Gi0/1       1,10,20,30
+
+! VLAN 200 tidak ada di allowed list → traffic VLAN 200 di-drop!</code></pre>
+
+        <h3>Solusi</h3>
+        <div class="code-label">Menambahkan VLAN ke Trunk</div>
+        <pre><code>! Tambahkan VLAN 200 ke allowed list
+Switch(config)# interface GigabitEthernet0/1
+Switch(config-if)# switchport trunk allowed vlan add 200
+
+! JANGAN lupa kata "add"! Tanpa "add", semua VLAN lain akan dihapus!
+! SALAH: switchport trunk allowed vlan 200 → hanya VLAN 200 yang diizinkan</code></pre>
+
+        <div class="info-box warning">
+          <div class="info-box-title">⚠️ Hati-hati!</div>
+          <p>Perintah <code>switchport trunk allowed vlan 200</code> (tanpa <code>add</code>) akan <strong>menghapus semua VLAN lain</strong> dari trunk! Selalu gunakan <code>add</code> untuk menambahkan VLAN tanpa menghapus yang sudah ada.</p>
+        </div>
+
+        <h2 id="masalah-3">Masalah #3: VLAN Belum Dibuat</h2>
+        <p>
+          Meng-assign port ke VLAN yang belum dibuat di switch tidak akan menghasilkan error, 
+          tapi port tersebut tidak akan berfungsi.
+        </p>
+
+        <h3>Diagnosis</h3>
+        <div class="code-label">Cek VLAN Database</div>
+        <pre><code>Switch# show vlan brief
+
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- ----------------------------
+1    default                          active    Gi0/3, Gi0/4
+10   MANAGEMENT                       active    Gi0/1
+20   DATA                             active    Gi0/2
+
+! VLAN 30 belum dibuat, tapi ada port yang di-assign ke VLAN 30
+Switch# show interfaces Gi0/5 switchport
+Administrative Mode: static access
+Access Mode VLAN: 30 (Inactive)    &lt;-- VLAN 30 inactive!</code></pre>
+
+        <h3>Solusi</h3>
+        <div class="code-label">Membuat VLAN</div>
+        <pre><code>Switch(config)# vlan 30
+Switch(config-vlan)# name VOICE
+Switch(config-vlan)# exit
+
+! Verifikasi
+Switch# show vlan id 30
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- ----------------------------
+30   VOICE                            active    Gi0/5</code></pre>
+
+        <h2 id="masalah-4">Masalah #4: Duplex/Speed Mismatch</h2>
+        <p>
+          Meskipun bukan masalah VLAN secara langsung, duplex mismatch sering ditemui bersamaan 
+          dengan problem VLAN dan menyebabkan packet loss yang intermittent.
+        </p>
+
+        <h3>Diagnosis</h3>
+        <div class="code-label">Cek Interface Status</div>
+        <pre><code>Switch# show interfaces Gi0/1 status
+Port      Name    Status       Vlan  Duplex  Speed Type
+Gi0/1     TRUNK   connected    trunk a-full  a-1000 10/100/1000BaseTX
+
+! Cek error counters
+Switch# show interfaces Gi0/1 | include CRC|collision|error
+     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
+     0 output errors, 152847 collisions, 0 late collision
+                       ^^^^^^
+! Collision count tinggi → kemungkinan duplex mismatch!</code></pre>
+
+        <h3>Solusi</h3>
+        <div class="code-label">Set Duplex dan Speed Manual</div>
+        <pre><code>Switch(config)# interface GigabitEthernet0/1
+Switch(config-if)# duplex full
+Switch(config-if)# speed 1000</code></pre>
+
+        <h2 id="masalah-5">Masalah #5: STP Blocking</h2>
+        <p>
+          Spanning Tree Protocol (STP) bisa mem-block port untuk mencegah loop. Jika sebuah port 
+          dalam state blocking, traffic untuk VLAN tertentu tidak bisa melewatinya.
+        </p>
+
+        <h3>Diagnosis</h3>
+        <div class="code-label">Cek STP Status</div>
+        <pre><code>Switch# show spanning-tree vlan 10
+
+VLAN0010
+  Spanning tree enabled protocol rstp
+  Root ID    Priority    32778
+             Address     aabb.cc00.0100
+             Cost        4
+             Port        1 (GigabitEthernet0/1)
+
+  Bridge ID  Priority    32778
+             Address     aabb.cc00.0200
+
+Interface        Role Sts Cost      Prio.Nbr Type
+---------------- ---- --- --------- -------- ----
+Gi0/1            Root FWD 4         128.1    P2p
+Gi0/2            Altn BLK 4         128.2    P2p
+                      ^^^
+! Port Gi0/2 dalam state BLOCKING untuk VLAN 10</code></pre>
+
+        <div class="info-box tip">
+          <div class="info-box-title">✅ Tips</div>
+          <p>Gunakan <code>show spanning-tree vlan [id] detail</code> untuk melihat informasi lebih lengkap termasuk alasan mengapa port di-block.</p>
+        </div>
+
+        <h2 id="checklist">Checklist Troubleshooting VLAN</h2>
+        <p>Gunakan checklist ini saat troubleshooting masalah VLAN:</p>
+        <ol>
+          <li>✅ Apakah VLAN sudah dibuat di semua switch? (<code>show vlan brief</code>)</li>
+          <li>✅ Apakah port sudah di-assign ke VLAN yang benar? (<code>show interfaces switchport</code>)</li>
+          <li>✅ Apakah trunk sudah terbentuk? (<code>show interfaces trunk</code>)</li>
+          <li>✅ Apakah VLAN diizinkan di trunk? (<code>show interfaces trunk</code> — bagian allowed)</li>
+          <li>✅ Apakah native VLAN sama di kedua sisi? (<code>show interfaces trunk</code> — bagian native)</li>
+          <li>✅ Apakah ada STP blocking? (<code>show spanning-tree vlan [id]</code>)</li>
+          <li>✅ Apakah VTP mode dan domain sama? (<code>show vtp status</code>)</li>
+          <li>✅ Apakah ada duplex/speed mismatch? (<code>show interfaces status</code>)</li>
+        </ol>
+
+        <h2 id="kesimpulan">Kesimpulan</h2>
+        <p>
+          Troubleshooting VLAN membutuhkan pendekatan yang sistematis. Dengan memahami masalah-masalah 
+          umum yang dibahas di atas, Anda dapat men-diagnosa dan memperbaiki problem VLAN dengan 
+          lebih cepat dan efisien.
+        </p>
+        <p>
+          Ingat: selalu mulai dari layer 1 (physical), kemudian naik ke layer 2 (VLAN, trunk, STP), 
+          baru ke layer 3 (routing). Systematic approach is key!
+        </p>
+
+      </div>
+
+      <!-- Sidebar -->
+      <aside class="post-sidebar">
+        <div class="toc">
+          <h4 class="toc-title">Daftar Isi</h4>
+          <ul class="toc-links">
+            <li><a href="#pengantar">Pengantar</a></li>
+            <li><a href="#masalah-1">Native VLAN Mismatch</a></li>
+            <li><a href="#masalah-2">VLAN Not Allowed</a></li>
+            <li><a href="#masalah-3">VLAN Belum Dibuat</a></li>
+            <li><a href="#masalah-4">Duplex/Speed Mismatch</a></li>
+            <li><a href="#masalah-5">STP Blocking</a></li>
+            <li><a href="#checklist">Checklist</a></li>
+            <li><a href="#kesimpulan">Kesimpulan</a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Post Navigation -->
+    <div class="post-nav section">
+      <a href="konfigurasi-bgp-dasar.html" class="post-nav-item">
+        <div class="post-nav-label">← Sebelumnya</div>
+        <div class="post-nav-title">Konfigurasi BGP Dasar di Cisco Router</div>
+      </a>
+      <div></div>
+    </div>
+  </article>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-bottom">
+        <span>&copy; 2026 NetEngineerID. All rights reserved.</span>
+        <div class="footer-social">
+          <a href="https://github.com/edgnn" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/main.js"></script>
+</body>
+</html>
