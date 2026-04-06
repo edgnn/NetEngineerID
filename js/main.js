@@ -93,13 +93,13 @@ function initNetworkAnimation() {
   function drawNode(node) {
     ctx.beginPath();
     ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(56, 189, 248, ${node.opacity})`;
+    ctx.fillStyle = `rgba(6, 150, 92, ${node.opacity})`;
     ctx.fill();
 
     // Glow
     ctx.beginPath();
     ctx.arc(node.x, node.y, node.radius + 2, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(56, 189, 248, ${node.opacity * 0.2})`;
+    ctx.fillStyle = `rgba(6, 150, 92, ${node.opacity * 0.2})`;
     ctx.fill();
   }
 
@@ -116,7 +116,7 @@ function initNetworkAnimation() {
           ctx.beginPath();
           ctx.moveTo(nodes[i].x, nodes[i].y);
           ctx.lineTo(nodes[j].x, nodes[j].y);
-          ctx.strokeStyle = `rgba(56, 189, 248, ${opacity})`;
+          ctx.strokeStyle = `rgba(6, 150, 92, ${opacity})`;
           ctx.lineWidth = 0.5;
           ctx.stroke();
         }
@@ -132,7 +132,7 @@ function initNetworkAnimation() {
           ctx.beginPath();
           ctx.moveTo(nodes[i].x, nodes[i].y);
           ctx.lineTo(mouse.x, mouse.y);
-          ctx.strokeStyle = `rgba(129, 140, 248, ${opacity})`;
+          ctx.strokeStyle = `rgba(16, 185, 129, ${opacity})`;
           ctx.lineWidth = 0.8;
           ctx.stroke();
         }
